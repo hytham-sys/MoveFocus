@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MoveFocus | Productivity Studio</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+    --bg:#05070c;
+    --panel:rgba(255,255,255,.055);
+    --border:rgba(255,255,255,.11);
+    --text:#f5f7ff;
+    --muted:#8993a8;
+    --blue:#3988ff;
+}
+
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+    min-height:100vh;
+    background:
+    radial-gradient(ellipse at 15% 5%,rgba(31,104,220,.19),transparent 38%),
+    radial-gradient(ellipse at 85% 85%,rgba(37,83,160,.15),transparent 35%),
+    linear-gradient(135deg,#030407,#090d16 55%,#030509);
+    color:var(--text);
+    font-family:Inter,sans-serif;
+}
+button,input,select{font:inherit}
+button{cursor:pointer}
+
+/* LOADING SCREEN */
+
+#loadingScreen{
+    position:fixed;
+    inset:0;
+    z-index:9999;
+    display:grid;
+    place-items:center;
+    background:
+    radial-gradient(ellipse at 50% 40%,rgba(35,115,255,.2),transparent 45%),
+    #03060c;
+    transition:opacity .8s ease,visibility .8s ease;
+}
+#loadingScreen.hide{opacity:0;visibility:hidden;pointer-events:none}
+.loader-content{text-align:center;width:280px;animation:loaderAppear 1s ease}
+.loader-logo{
+    width:85px;height:85px;margin:0 auto 25px;
+    display:grid;place-items:center;border-radius:27px;
+    background:linear-gradient(145deg,#fff,#a8d4ff 48%,#277aff);
+    color:#06101e;font-size:39px;font-weight:900;
+    box-shadow:0 0 35px rgba(52,135,255,.5),0 0 100px rgba(52,135,255,.18),inset 0 2px 5px white;
+    animation:logoPulse 2s infinite ease-in-out;
+}
+.loader-content h1{font-size:29px;letter-spacing:-1.5px}
+.loader-content h1 span{color:#65aaff}
+.loader-content p{color:#8293ad;font-size:9px;letter-spacing:3px;margin-top:35px;margin-bottom:15px}
+.loader-track{height:3px;background:rgba(255,255,255,.1);border-radius:20px;overflow:hidden}
+#loaderProgress{
+    width:0;height:100%;
+    background:linear-gradient(90deg,#2674ff,#8bdcff,#fff);
+    box-shadow:0 0 15px #3988ff;
+    transition:width .15s linear;
+}
+.loader-content small{display:block;margin-top:22px;font-size:8px;letter-spacing:3px;color:#56647a}
+@keyframes logoPulse{
+    0%,100%{transform:scale(1);box-shadow:0 0 35px rgba(52,135,255,.4)}
+    50%{transform:scale(1.06);box-shadow:0 0 65px rgba(52,135,255,.65)}
+}
+@keyframes loaderAppear{
+    from{opacity:0;transform:translateY(20px)}
+    to{opacity:1;transform:translateY(0)}
+}
+
+/* WELCOME SCREEN */
+
+.onboard{
+    min-height:100vh;display:grid;place-items:center;padding:20px;
+    background:
+    radial-gradient(ellipse at 15% 15%,rgba(42,117,255,.19),transparent 40%),
+    radial-gradient(ellipse at 90% 90%,rgba(75,165,255,.13),transparent 40%),
+    #04070d;
+}
+.onboard-box{
+    width:100%;max-width:570px;padding:42px;
+    border:1px solid rgba(255,255,255,.15);border-radius:28px;
+    background:linear-gradient(145deg,rgba(255,255,255,.105),rgba(255,255,255,.025));
+    box-shadow:0 30px 100px rgba(0,0,0,.5),inset 0 1px rgba(255,255,255,.15);
+    backdrop-filter:blur(25px);
+    animation:welcomeAppear .8s ease;
+}
+@keyframes welcomeAppear{
+    from{opacity:0;transform:translateY(25px) scale(.97)}
+    to{opacity:1;transform:translateY(0) scale(1)}
+}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-icon{
+    width:42px;height:42px;border-radius:14px;display:grid;place-items:center;
+    background:linear-gradient(135deg,#fff,#65b8ff 45%,#1763db);
+    color:#06101e;font-weight:900;font-size:21px;
+    box-shadow:0 0 28px rgba(48,130,255,.35);
+}
+.logo h2{font-size:19px;font-weight:800;letter-spacing:-1px}
+.logo span{color:#72baff}
+.onboard-box h1{
+    font-size:36px;line-height:1.15;letter-spacing:-2px;margin:25px 0 12px;
+    background:linear-gradient(100deg,#fff,#b8d9ff 65%,#65aaff);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.onboard-box p{color:#a3b0c5;font-size:12px;line-height:1.9;margin-bottom:25px}
+.eyebrow{color:#77baff;font-size:9px;letter-spacing:3px;font-weight:800;margin-top:30px}
+.field{margin-bottom:17px}
+.field label{display:block;color:#9ba8bc;font-size:11px;margin-bottom:9px}
+.field input,.field select{
+    width:100%;padding:14px;background:rgba(255,255,255,.055);
+    border:1px solid var(--border);color:white;border-radius:11px;outline:none;
+}
+.field input:focus,.field select:focus{border-color:#4b9cff;box-shadow:0 0 15px rgba(57,137,255,.13)}
+.field select option{background:#101725}
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:15px 0 22px}
+.mode-option{
+    min-height:110px;padding:20px;position:relative;overflow:hidden;
+    border:1px solid var(--border);border-radius:17px;
+    background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.015));
+    cursor:pointer;transition:.3s;
+}
+.mode-option:hover{transform:translateY(-4px);border-color:rgba(91,166,255,.6)}
+.mode-option.selected{
+    border-color:#5caaff;
+    background:linear-gradient(135deg,rgba(51,132,255,.25),rgba(255,255,255,.045));
+}
+.mode-option.selected:after{
+    content:"SELECTED";position:absolute;top:12px;right:12px;
+    font-size:7px;letter-spacing:1px;color:#83bdff;font-weight:800;
+}
+.mode-option strong{display:block;font-size:12px;margin-top:10px}
+.mode-option small{color:var(--muted);font-size:10px;display:block;margin-top:5px}
+
+/* BUTTONS */
+
+.btn{
+    border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:13px 19px;
+    background:linear-gradient(135deg,#fff,#b9d9ff 45%,#438dff);
+    color:#06101e;font-weight:800;font-size:12px;
+    box-shadow:0 8px 25px rgba(45,120,255,.22),inset 0 1px rgba(255,255,255,.8);
+    transition:.25s;
+}
+.btn:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(45,120,255,.4)}
+.btn.secondary{
+    background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.035));
+    color:white;box-shadow:none;
+}
+.btn.danger{background:linear-gradient(135deg,#ffb0b0,#e34c64);color:#23070d}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+/* APPLICATION */
+
+.app{display:none;min-height:100vh}
+.sidebar{
+    width:255px;height:100vh;position:fixed;left:0;top:0;padding:30px 20px;
+    background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.015));
+    border-right:1px solid var(--border);backdrop-filter:blur(25px);z-index:5;
+}
+.sidebar .logo{margin-bottom:48px}
+.nav-label{color:#657188;font-size:10px;font-weight:800;letter-spacing:2px;margin:28px 0 12px 10px}
+.nav-btn{
+    width:100%;border:1px solid transparent;background:transparent;color:#929caf;
+    padding:14px;text-align:left;border-radius:13px;margin-bottom:7px;font-size:13px;
+    font-weight:600;transition:.25s;
+}
+.nav-btn:hover,.nav-btn.active{
+    color:white;background:linear-gradient(110deg,rgba(48,126,255,.22),rgba(255,255,255,.045));
+    border-color:rgba(92,160,255,.22);
+}
+.sidebar-bottom{position:absolute;bottom:25px;left:20px;right:20px}
+.profile-mini{
+    display:flex;align-items:center;gap:12px;padding:13px;
+    background:rgba(255,255,255,.045);border:1px solid var(--border);border-radius:15px;
+}
+.avatar{width:38px;height:38px;border-radius:50%;object-fit:cover}
+.profile-mini strong{font-size:12px}
+.profile-mini small{display:block;color:var(--muted);margin-top:4px;font-size:10px}
+main{margin-left:255px;padding:35px 45px 60px;max-width:1600px}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:35px}
+.topbar small{color:var(--muted);font-size:12px}
+.topbar h1{font-size:26px;letter-spacing:-1.3px;margin-top:5px}
+.mode-badge{
+    border:1px solid rgba(93,160,255,.3);
+    background:linear-gradient(120deg,rgba(52,130,255,.18),rgba(255,255,255,.04));
+    padding:11px 17px;border-radius:30px;font-size:11px;color:#a8ceff;
+}
+.page{display:none;animation:appear .4s ease}
+.page.active{display:block}
+@keyframes appear{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.hero{
+    position:relative;overflow:hidden;padding:38px;border-radius:25px;
+    background:radial-gradient(ellipse at 85% 15%,rgba(81,165,255,.27),transparent 45%),
+    linear-gradient(120deg,#111b2e,#0a0e18 60%,#111c32);
+    border:1px solid rgba(120,174,255,.2);
+    box-shadow:0 20px 70px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.13);
+    margin-bottom:25px;
+}
+.hero .eyebrow{margin:0}
+.hero h2{font-size:clamp(28px,4vw,43px);letter-spacing:-2px;margin:16px 0 12px;max-width:600px}
+.hero p{color:#a5b2c8;font-size:13px;line-height:1.8;max-width:470px}
+.hero .btn{margin-top:22px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;margin-bottom:24px}
+.card{
+    background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.025));
+    border:1px solid var(--border);border-radius:19px;padding:23px;
+    box-shadow:inset 0 1px rgba(255,255,255,.06),0 15px 40px rgba(0,0,0,.15);
+    backdrop-filter:blur(15px);
+}
+.stat-title{color:var(--muted);font-size:11px;font-weight:600}
+.stat-value{font-size:29px;font-weight:800;margin-top:13px;letter-spacing:-1px}
+.stat-sub{color:#75b8ff;font-size:10px;margin-top:7px}
+.section-title{font-size:19px;letter-spacing:-.6px;margin:29px 0 16px}
+.action-card{cursor:pointer;transition:.25s}
+.action-card:hover{transform:translateY(-5px);border-color:rgba(87,158,255,.4);background:linear-gradient(145deg,rgba(55,130,255,.15),rgba(255,255,255,.035))}
+.action-card h3{font-size:15px;margin-bottom:9px}
+.action-card p{font-size:11px;color:var(--muted);line-height:1.7}
+.action-icon{
+    width:42px;height:42px;display:grid;place-items:center;border-radius:13px;
+    background:linear-gradient(135deg,rgba(76,155,255,.25),rgba(255,255,255,.06));
+    border:1px solid rgba(106,173,255,.18);margin-bottom:19px;font-size:19px;
+}
+.timer-layout{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.timer-card{text-align:center;padding:35px 25px}
+.timer-circle{
+    width:245px;height:245px;border-radius:50%;margin:25px auto;
+    display:grid;place-items:center;background:radial-gradient(circle at 35% 25%,#202f49,#0b111e 65%);
+    border:5px solid rgba(91,159,255,.38);
+    box-shadow:0 0 45px rgba(44,125,255,.16),inset 0 0 30px rgba(57,135,255,.1);
+}
+.timer-time{font-size:46px;font-weight:800;letter-spacing:-3px;font-variant-numeric:tabular-nums}
+.timer-label{color:var(--muted);font-size:11px;margin-top:8px}
+.control-row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.control-row .btn{margin-top:10px}
+.exercise-name{font-size:27px;font-weight:800;margin:20px 0 10px;letter-spacing:-1px}
+.exercise-desc{color:var(--muted);font-size:12px;line-height:1.8}
+.progress-track{height:8px;border-radius:20px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:13px}
+.progress-fill{height:100%;width:0;border-radius:20px;background:linear-gradient(90deg,#2877ff,#75d5ff,#fff);box-shadow:0 0 15px rgba(65,150,255,.4);transition:.4s}
+.achievement{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px;border-bottom:1px solid var(--border)}
+.achievement:last-child{border:none}
+.achievement strong{font-size:12px}
+.achievement small{display:block;color:var(--muted);font-size:10px;margin-top:5px}
+.locked{opacity:.35}
+.profile-picture{
+    width:90px;height:90px;border-radius:50%;object-fit:cover;
+    background:linear-gradient(135deg,#fff,#3988ff);margin-bottom:18px;
+    border:3px solid rgba(110,177,255,.5);
+}
+.toast{
+    position:fixed;bottom:25px;right:25px;padding:15px 22px;
+    background:linear-gradient(135deg,#fff,#b7d8ff);color:#07111e;
+    border-radius:13px;font-size:12px;font-weight:800;
+    box-shadow:0 10px 35px rgba(0,0,0,.4);
+    opacity:0;transform:translateY(20px);pointer-events:none;transition:.3s;z-index:20;
+}
+.toast.show{opacity:1;transform:translateY(0)}
+
+@media(max-width:900px){
+    .sidebar{width:75px;padding:20px 10px}
+    .sidebar .logo{justify-content:center}
+    .logo h2,.nav-label,.nav-btn span,.profile-mini div:last-child{display:none}
+    .nav-btn{text-align:center;padding:15px 5px;font-size:16px}
+    .sidebar-bottom{left:10px;right:10px}
+    .profile-mini{justify-content:center;padding:8px}
+    main{margin-left:75px;padding:25px 20px}
+}
+@media(max-width:650px){
+    .grid,.timer-layout{grid-template-columns:1fr}
+    .hero{padding:25px}
+    .hero h2{font-size:30px}
+    .topbar h1{font-size:21px}
+    .onboard-box{padding:25px}
+    .timer-circle{width:210px;height:210px}
+    .timer-time{font-size:39px}
+}
+</style>
+</head>
+
+<body>
+
+<!-- LOADING SCREEN -->
+<div id="loadingScreen">
+    <div class="loader-content">
+        <div class="loader-logo">M</div>
+        <h1>Move<span>Focus</span></h1>
+        <p id="loadingText">PREPARING YOUR SPACE</p>
+        <div class="loader-track"><div id="loaderProgress"></div></div>
+        <small>FOCUS. MOVE. PROGRESS.</small>
+    </div>
+</div>
+
+<!-- WELCOME / ONBOARDING -->
+<div class="onboard" id="onboard" style="display:none">
+    <div class="onboard-box">
+        <div class="logo">
+            <div class="logo-icon">M</div>
+            <h2>Move<span>Focus</span></h2>
+        </div>
+
+        <div class="eyebrow">A NEW WAY TO GET THINGS DONE</div>
+        <h1>Your next chapter starts here.</h1>
+        <p>
+            Welcome to MoveFocus. Your personal productivity space.
+            Set your goals, build better habits and make every minute
+            count. Let's create an experience that works for you.
+        </p>
+
+        <div class="field">
+            <label>WHAT SHOULD WE CALL YOU?</label>
+            <input id="newName" placeholder="Enter your name" maxlength="35">
+        </div>
+
+        <label style="font-size:11px;color:#9ba8bc">CHOOSE YOUR EXPERIENCE</label>
+
+        <div class="mode-grid">
+            <div class="mode-option selected" onclick="selectMode('School',this)">
+                <strong>School</strong>
+                <small>Study and stay organised</small>
+            </div>
+            <div class="mode-option" onclick="selectMode('Gym',this)">
+                <strong>Gym</strong>
+                <small>Move and stay active</small>
+            </div>
+            <div class="mode-option" onclick="selectMode('Office',this)">
+                <strong>Office</strong>
+                <small>Work with focus</small>
+            </div>
+            <div class="mode-option" onclick="selectMode('Company',this)">
+                <strong>Company</strong>
+                <small>Build productive habits</small>
+            </div>
+        </div>
+
+        <button class="btn" style="width:100%;height:51px" onclick="createProfile()">
+            Create my space →
+        </button>
+
+        <p style="text-align:center;margin:18px 0 0;font-size:9px;letter-spacing:1px">
+            FREE FOREVER · YOUR PERSONAL PRODUCTIVITY SPACE
+        </p>
+    </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="app" id="app">
+<aside class="sidebar">
+    <div class="logo">
+        <div class="logo-icon">M</div>
+        <h2>Move<span>Focus</span></h2>
+    </div>
+
+    <div class="nav-label">WORKSPACE</div>
+    <button class="nav-btn active" onclick="navigate('home',this)">⌂ <span>Overview</span></button>
+    <button class="nav-btn" onclick="navigate('focus',this)">◷ <span>Focus Studio</span></button>
+    <button class="nav-btn" onclick="navigate('movement',this)">↗ <span>Movement</span></button>
+
+    <div class="nav-label">PERSONAL</div>
+    <button class="nav-btn" onclick="navigate('progress',this)">▥ <span>My Progress</span></button>
+    <button class="nav-btn" onclick="navigate('profile',this)">◉ <span>My Profile</span></button>
+
+    <div class="sidebar-bottom">
+        <div class="profile-mini">
+            <img class="avatar" id="sideAvatar" alt="Profile">
+            <div>
+                <strong id="sideName">User</strong>
+                <small id="sideLevel">Level 1</small>
+            </div>
+        </div>
+    </div>
+</aside>
+
+<main>
+<header class="topbar">
+    <div>
+        <small id="dateText">YOUR WORKSPACE</small>
+        <h1 id="pageHeading">Overview</h1>
+    </div>
+    <div class="mode-badge" id="modeBadge">SCHOOL MODE</div>
+</header>
+
+<!-- HOME -->
+<section class="page active" id="home">
+    <div class="hero">
+        <div class="eyebrow">MOVE WITH PURPOSE</div>
+        <h2 id="welcomeText">Welcome back.</h2>
+        <p>Your goals deserve your attention. Take control of your time, stay consistent, and make progress one session at a time.</p>
+        <button class="btn" onclick="navigate('focus')">Start focusing →</button>
+    </div>
+
+    <div class="grid">
+        <div class="card">
+            <div class="stat-title">TOTAL FOCUS MINUTES</div>
+            <div class="stat-value" id="homeMinutes">0</div>
+            <div class="stat-sub">Time spent focusing</div>
+        </div>
+        <div class="card">
+            <div class="stat-title">CURRENT STREAK</div>
+            <div class="stat-value" id="homeStreak">0 days</div>
+            <div class="stat-sub">Keep showing up</div>
+        </div>
+        <div class="card">
+            <div class="stat-title">TOTAL EXPERIENCE</div>
+            <div class="stat-value" id="homeXP">0 XP</div>
+            <div class="stat-sub" id="homeLevel">Level 1</div>
+        </div>
+    </div>
+
+    <h2 class="section-title">Your workspace</h2>
+    <div class="grid">
+        <div class="card action-card" onclick="navigate('focus')">
+            <div class="action-icon">◷</div>
+            <h3>Focus Studio</h3>
+            <p>Set your time and get things done.</p>
+        </div>
+        <div class="card action-card" onclick="navigate('movement')">
+            <div class="action-icon">↗</div>
+            <h3>Movement Studio</h3>
+            <p>Discover exercises and build a routine.</p>
+        </div>
+        <div class="card action-card" onclick="navigate('progress')">
+            <div class="action-icon">▥</div>
+            <h3>Your Progress</h3>
+            <p>Track achievements and productivity.</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3 style="font-size:14px">Level progress</h3>
+        <p style="font-size:11px;color:var(--muted);margin-top:8px" id="levelDescription">0 / 100 XP to next level</p>
+        <div class="progress-track"><div class="progress-fill" id="homeLevelBar"></div></div>
+    </div>
+</section>
+
+<!-- FOCUS -->
+<section class="page" id="focus">
+    <div class="hero">
+        <div class="eyebrow">FOCUS STUDIO</div>
+        <h2>Give your attention a direction.</h2>
+        <p>Choose your session length, eliminate distractions and focus on what matters.</p>
+    </div>
+    <div class="timer-layout">
+        <div class="card timer-card">
+            <div class="stat-title" id="focusStatus">READY WHEN YOU ARE</div>
+            <div class="timer-circle">
+                <div>
+                    <div class="timer-time" id="focusTime">25:00</div>
+                    <div class="timer-label">TIME REMAINING</div>
+                </div>
+            </div>
+            <div class="control-row">
+                <button class="btn" onclick="startFocus()">Start session</button>
+                <button class="btn secondary" onclick="pauseFocus()">Pause</button>
+                <button class="btn secondary" onclick="resetFocus()">Reset</button>
+            </div>
+        </div>
+        <div class="card">
+            <h3 style="margin-bottom:23px">Session settings</h3>
+            <div class="field">
+                <label>FOCUS DURATION (MINUTES)</label>
+                <input type="number" id="focusDuration" min="1" max="180" value="25">
+            </div>
+            <div class="field">
+                <label>BREAK DURATION (MINUTES)</label>
+                <input type="number" id="breakDuration" min="1" max="60" value="5">
+            </div>
+            <button class="btn" onclick="applyFocusSettings()">Apply settings</button>
+            <button class="btn secondary" onclick="startBreak()" style="margin-left:5px">Start break</button>
+            <div style="margin-top:28px;padding-top:20px;border-top:1px solid var(--border)">
+                <div class="stat-title">YOUR FOCUS SESSIONS</div>
+                <div class="stat-value" id="focusSessions">0</div>
+                <div class="stat-sub">Completed sessions</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- MOVEMENT -->
+<section class="page" id="movement">
+    <div class="hero">
+        <div class="eyebrow">MOVEMENT STUDIO</div>
+        <h2>Movement creates momentum.</h2>
+        <p>Discover simple exercises, set your duration and get moving.</p>
+    </div>
+    <div class="timer-layout">
+        <div class="card">
+            <div class="stat-title">YOUR SELECTED EXERCISE</div>
+            <div class="exercise-name" id="exerciseName">Ready to move?</div>
+            <p class="exercise-desc" id="exerciseDescription">Generate an exercise to get started.</p>
+            <button class="btn" onclick="generateExercise()">Generate exercise</button>
+            <div style="margin-top:25px;border-top:1px solid var(--border);padding-top:20px">
+                <div class="stat-title">EXERCISES COMPLETED</div>
+                <div class="stat-value" id="movementCount">0</div>
+            </div>
+        </div>
+        <div class="card timer-card">
+            <div class="stat-title" id="movementStatus">MOVEMENT TIMER</div>
+            <div class="timer-circle">
+                <div>
+                    <div class="timer-time" id="movementTime">01:00</div>
+                    <div class="timer-label">TIME REMAINING</div>
+                </div>
+            </div>
+            <div class="field">
+                <label>DURATION (MINUTES)</label>
+                <input type="number" id="movementDuration" min="1" max="120" value="1">
+            </div>
+            <div class="control-row">
+                <button class="btn" onclick="startMovement()">Start</button>
+                <button class="btn secondary" onclick="pauseMovement()">Pause</button>
+                <button class="btn secondary" onclick="resetMovement()">Reset</button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- PROGRESS -->
+<section class="page" id="progress">
+    <div class="hero">
+        <div class="eyebrow">YOUR JOURNEY</div>
+        <h2>Progress looks good on you.</h2>
+        <p>Every focused minute and every completed exercise adds to your journey.</p>
+    </div>
+    <div class="grid">
+        <div class="card">
+            <div class="stat-title">TOTAL EXPERIENCE</div>
+            <div class="stat-value" id="progressXP">0 XP</div>
+        </div>
+        <div class="card">
+            <div class="stat-title">FOCUS SESSIONS</div>
+            <div class="stat-value" id="progressSessions">0</div>
+        </div>
+        <div class="card">
+            <div class="stat-title">MOVEMENT SESSIONS</div>
+            <div class="stat-value" id="progressMovement">0</div>
+        </div>
+    </div>
+    <div class="card">
+        <h3 style="font-size:15px">Experience progress</h3>
+        <p id="progressLevelText" style="color:var(--muted);font-size:11px;margin-top:10px">Level 1</p>
+        <div class="progress-track"><div class="progress-fill" id="progressBar"></div></div>
+    </div>
+    <h2 class="section-title">Achievements</h2>
+    <div class="card" id="achievementList"></div>
+</section>
+
+<!-- PROFILE -->
+<section class="page" id="profile">
+    <div class="hero">
+        <div class="eyebrow">YOUR PERSONAL SPACE</div>
+        <h2>Make it yours.</h2>
+        <p>Manage your profile and customise your MoveFocus experience.</p>
+    </div>
+    <div class="card" style="max-width:600px">
+        <img class="profile-picture" id="profileAvatar" alt="Profile picture">
+        <div class="field">
+            <label>PROFILE PICTURE (MAX 1 MB)</label>
+            <input type="file" id="photoInput" accept="image/*">
+        </div>
+        <div class="field">
+            <label>YOUR NAME</label>
+            <input type="text" id="profileName" maxlength="35">
+        </div>
+        <div class="field">
+            <label>YOUR MODE</label>
+            <select id="profileMode">
+                <option>School</option><option>Gym</option>
+                <option>Office</option><option>Company</option>
+            </select>
+        </div>
+        <button class="btn" onclick="saveProfile()">Save changes</button>
+        <h3 style="margin-top:35px;font-size:14px">Your account</h3>
+        <p style="font-size:11px;color:var(--muted);margin-top:10px">Your progress is stored locally in this browser.</p>
+        <button class="btn danger" onclick="resetAll()" style="margin-top:20px">Reset all progress</button>
+    </div>
+</section>
+</main>
+</div>
+
+<div class="toast" id="toast">Changes saved.</div>
+
+<script>
+const STORAGE_KEY="movefocus_premium_v3";
+
+let data={
+    name:"",mode:"School",photo:"",xp:0,minutes:0,
+    streak:0,sessions:0,movement:0,lastActive:""
+};
+
+let selectedMode="School";
+let focusRemaining=1500,focusInterval=null,focusRunning=false;
+let movementRemaining=60,movementInterval=null,movementRunning=false;
+
+const exercises=[
+    {name:"Push-ups",description:"A bodyweight exercise for your chest, shoulders and arms. Choose a comfortable number of repetitions."},
+    {name:"Squats",description:"Stand with feet shoulder-width apart. Bend your knees, lower yourself comfortably and stand back up."},
+    {name:"Jumping Jacks",description:"Jump while spreading your legs and raising your arms. Return to the starting position and repeat."},
+    {name:"Plank",description:"Hold a straight body position supported by your forearms and toes. Keep your core engaged."},
+    {name:"Lunges",description:"Step forward, bend both knees comfortably and return to your starting position. Alternate legs."},
+    {name:"High Knees",description:"Jog in place while lifting your knees comfortably. Maintain a steady pace."},
+    {name:"Stretching",description:"Perform gentle stretches for your arms, shoulders, back and legs. Avoid forcing any movement."},
+    {name:"Wall Sit",description:"Lean against a wall and slide down into a comfortable seated position. Hold while keeping your back supported."}
+];
+
+function saveData(){
+    try{localStorage.setItem(STORAGE_KEY,JSON.stringify(data))}
+    catch(e){showToast("Storage full. Try a smaller picture.")}
+}
+
+function loadData(){
+    try{
+        const saved=localStorage.getItem(STORAGE_KEY);
+        if(saved)data={...data,...JSON.parse(saved)};
+    }catch(e){console.error("Could not load saved data")}
+    if(data.name){
+        document.getElementById("onboard").style.display="none";
+        document.getElementById("app").style.display="block";
+        updateUI();
+    }else{
+        document.getElementById("onboard").style.display="grid";
+    }
+}
+
+function selectMode(mode,el){
+    selectedMode=mode;
+    document.querySelectorAll(".mode-option").forEach(x=>x.classList.remove("selected"));
+    el.classList.add("selected");
+}
+
+function createProfile(){
+    const name=document.getElementById("newName").value.trim();
+    if(!name){showToast("Please enter your name.");return}
+    data.name=name;
+    data.mode=selectedMode;
+    saveData();
+    document.getElementById("onboard").style.display="none";
+    document.getElementById("app").style.display="block";
+    updateUI();
+    showToast("Welcome to MoveFocus.");
+}
+
+function navigate(page,button){
+    pauseFocus();
+    pauseMovement();
+    document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+    document.getElementById(page).classList.add("active");
+    document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));
+    if(button)button.classList.add("active");
+    else{
+        const index={home:0,focus:1,movement:2,progress:3,profile:4}[page];
+        document.querySelectorAll(".nav-btn")[index].classList.add("active");
+    }
+    const headings={home:"Overview",focus:"Focus Studio",movement:"Movement Studio",progress:"My Progress",profile:"My Profile"};
+    document.getElementById("pageHeading").textContent=headings[page];
+    if(page==="profile")fillProfile();
+    if(page==="progress")updateAchievements();
+}
+
+function saveProfile(){
+    const name=document.getElementById("profileName").value.trim();
+    if(!name){showToast("Name cannot be empty.");return}
+    data.name=name;
+    data.mode=document.getElementById("profileMode").value;
+    saveData();updateUI();showToast("Profile updated.");
+}
+
+function fillProfile(){
+    document.getElementById("profileName").value=data.name;
+    document.getElementById("profileMode").value=data.mode;
+    updateAvatars();
+}
+
+document.getElementById("photoInput").addEventListener("change",function(){
+    const file=this.files[0];
+    if(!file)return;
+    if(!file.type.startsWith("image/")){showToast("Choose an image file.");return}
+    if(file.size>1024*1024){showToast("Choose an image smaller than 1 MB.");return}
+    const reader=new FileReader();
+    reader.onload=e=>{
+        data.photo=e.target.result;saveData();updateAvatars();
+        showToast("Profile picture updated.");
+    };
+    reader.readAsDataURL(file);
+});
+
+function updateAvatars(){
+    const side=document.getElementById("sideAvatar");
+    const profile=document.getElementById("profileAvatar");
+    const placeholder="data:image/svg+xml,"+encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100%" height="100%" fill="#438dff"/><text x="50%" y="56%" text-anchor="middle" font-size="48" font-family="Arial" fill="#06101e">${(data.name[0]||"M").toUpperCase()}</text></svg>`
+    );
+    side.src=data.photo||placeholder;
+    profile.src=data.photo||placeholder;
+}
+
+function formatTime(s){
+    return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+}
+
+function updateFocusDisplay(){
+    document.getElementById("focusTime").textContent=formatTime(focusRemaining);
+}
+
+function applyFocusSettings(){
+    const n=Number(document.getElementById("focusDuration").value);
+    if(!Number.isInteger(n)||n<1||n>180){showToast("Choose 1–180 minutes.");return}
+    resetFocus();focusRemaining=n*60;updateFocusDisplay();
+    showToast("Settings applied.");
+}
+
+function startFocus(){
+    if(focusRunning||focusRemaining<=0)return;
+    focusRunning=true;
+    document.getElementById("focusStatus").textContent="SESSION IN PROGRESS";
+    focusInterval=setInterval(()=>{
+        focusRemaining--;updateFocusDisplay();
+        if(focusRemaining<=0)completeFocus();
+    },1000);
+}
+
+function pauseFocus(){
+    clearInterval(focusInterval);focusRunning=false;
+    const status=document.getElementById("focusStatus");
+    if(status&&focusRemaining>0)status.textContent="SESSION PAUSED";
+}
+
+function resetFocus(){
+    pauseFocus();
+    const n=Number(document.getElementById("focusDuration").value)||25;
+    focusRemaining=n*60;
+    document.getElementById("focusStatus").textContent="READY WHEN YOU ARE";
+    updateFocusDisplay();
+}
+
+function completeFocus(){
+    clearInterval(focusInterval);focusRunning=false;
+    const n=Number(document.getElementById("focusDuration").value)||25;
+    data.sessions++;data.minutes+=n;data.xp+=n*2;
+    recordActivity();saveData();updateUI();
+    focusRemaining=0;updateFocusDisplay();
+    document.getElementById("focusStatus").textContent="SESSION COMPLETED";
+    showToast("Focus completed! +"+(n*2)+" XP");
+}
+
+function startBreak(){
+    const n=Number(document.getElementById("breakDuration").value);
+    if(!Number.isInteger(n)||n<1||n>60){showToast("Choose a break of 1–60 minutes.");return}
+    pauseFocus();focusRemaining=n*60;
+    document.getElementById("focusStatus").textContent="BREAK TIME";
+    updateFocusDisplay();startFocus();
+}
+
+function generateExercise(){
+    const e=exercises[Math.floor(Math.random()*exercises.length)];
+    document.getElementById("exerciseName").textContent=e.name;
+    document.getElementById("exerciseDescription").textContent=e.description;
+    resetMovement();showToast("New exercise selected.");
+}
+
+function updateMovementDisplay(){
+    document.getElementById("movementTime").textContent=formatTime(movementRemaining);
+}
+
+function startMovement(){
+    if(movementRunning||movementRemaining<=0)return;
+    if(!document.getElementById("exerciseName").textContent||document.getElementById("exerciseName").textContent==="Ready to move?"){
+        showToast("Generate an exercise first.");return;
+    }
+    movementRunning=true;
+    document.getElementById("movementStatus").textContent="MOVEMENT IN PROGRESS";
+    movementInterval=setInterval(()=>{
+        movementRemaining--;updateMovementDisplay();
+        if(movementRemaining<=0)completeMovement();
+    },1000);
+}
+
+function pauseMovement(){
+    clearInterval(movementInterval);movementRunning=false;
+    const status=document.getElementById("movementStatus");
+    if(status&&movementRemaining>0)status.textContent="MOVEMENT PAUSED";
+}
+
+function resetMovement(){
+    pauseMovement();
+    const n=Number(document.getElementById("movementDuration").value)||1;
+    movementRemaining=Math.min(120,Math.max(1,n))*60;
+    document.getElementById("movementStatus").textContent="MOVEMENT TIMER";
+    updateMovementDisplay();
+}
+
+function completeMovement(){
+    clearInterval(movementInterval);movementRunning=false;
+    data.movement++;data.xp+=20;
+    recordActivity();saveData();updateUI();
+    movementRemaining=0;updateMovementDisplay();
+    document.getElementById("movementStatus").textContent="MOVEMENT COMPLETED";
+    showToast("Movement completed! +20 XP");
+}
+
+function recordActivity(){
+    const today=new Date().toLocaleDateString("en-CA");
+    if(data.lastActive!==today){
+        if(data.lastActive){
+            const old=new Date(data.lastActive+"T12:00:00");
+            const now=new Date(today+"T12:00:00");
+            const diff=Math.round((now-old)/86400000);
+            data.streak=diff===1?data.streak+1:1;
+        }else data.streak=1;
+        data.lastActive=today;
+    }
+}
+
+function updateAchievements(){
+    const items=[
+        ["First Steps","Complete your first focus session.",data.sessions>=1],
+        ["Getting Serious","Complete five focus sessions.",data.sessions>=5],
+        ["Focus Master","Complete ten focus sessions.",data.sessions>=10],
+        ["On The Move","Complete your first movement session.",data.movement>=1],
+        ["Consistency","Reach a three-day streak.",data.streak>=3],
+        ["Rising Star","Reach 500 XP.",data.xp>=500]
+    ];
+    document.getElementById("achievementList").innerHTML=items.map(a=>
+        `<div class="achievement ${a[2]?"":"locked"}"><div><strong>${a[0]}</strong><small>${a[1]}</small></div><span>${a[2]?"UNLOCKED":"LOCKED"}</span></div>`
+    ).join("");
+}
+
+function updateUI(){
+    const level=Math.floor(data.xp/100)+1;
+    const levelXP=data.xp%100;
+    document.getElementById("welcomeText").textContent="Welcome back, "+data.name+".";
+    document.getElementById("sideName").textContent=data.name;
+    document.getElementById("sideLevel").textContent="Level "+level;
+    document.getElementById("modeBadge").textContent=data.mode.toUpperCase()+" MODE";
+    document.getElementById("homeMinutes").textContent=data.minutes;
+    document.getElementById("homeStreak").textContent=data.streak+" days";
+    document.getElementById("homeXP").textContent=data.xp+" XP";
+    document.getElementById("homeLevel").textContent="Level "+level;
+    document.getElementById("focusSessions").textContent=data.sessions;
+    document.getElementById("movementCount").textContent=data.movement;
+    document.getElementById("progressXP").textContent=data.xp+" XP";
+    document.getElementById("progressSessions").textContent=data.sessions;
+    document.getElementById("progressMovement").textContent=data.movement;
+    document.getElementById("levelDescription").textContent=levelXP+" / 100 XP to next level";
+    document.getElementById("progressLevelText").textContent="Level "+level+" · "+levelXP+" / 100 XP";
+    document.getElementById("homeLevelBar").style.width=levelXP+"%";
+    document.getElementById("progressBar").style.width=levelXP+"%";
+    document.getElementById("dateText").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"}).toUpperCase();
+    updateAvatars();updateAchievements();
+}
+
+function showToast(message){
+    const toast=document.getElementById("toast");
+    toast.textContent=message;toast.classList.add("show");
+    clearTimeout(window.toastTimeout);
+    window.toastTimeout=setTimeout(()=>toast.classList.remove("show"),2800);
+}
+
+function resetAll(){
+    if(!confirm("Delete all your MoveFocus progress?"))return;
+    localStorage.removeItem(STORAGE_KEY);
+    clearInterval(focusInterval);clearInterval(movementInterval);
+    location.reload();
+}
+
+/* STARTUP */
+function launchApp(){
+    const screen=document.getElementById("loadingScreen");
+    const progress=document.getElementById("loaderProgress");
+    const message=document.getElementById("loadingText");
+    const messages=["PREPARING YOUR SPACE","SETTING UP YOUR EXPERIENCE","GETTING EVERYTHING READY","ALMOST THERE"];
+    let value=0;
+
+    const timer=setInterval(()=>{
+        value=Math.min(100,value+Math.random()*12+5);
+        progress.style.width=value+"%";
+        message.textContent=messages[Math.min(3,Math.floor(value/26))];
+
+        if(value>=100){
+            clearInterval(timer);
+            loadData();
+            updateFocusDisplay();
+            updateMovementDisplay();
+            setTimeout(()=>screen.classList.add("hide"),450);
+        }
+    },160);
+}
+
+launchApp();
+</script>
+</body>
+</html>
